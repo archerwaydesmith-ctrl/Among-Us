@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Among Us 2D - Pixel Perfect Design</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Lexend+Peta:wght@700&display=swap');
+
+        :root {
+            --outline: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000,
+                       -4px 0px 0 #000, 4px 0px 0 #000, 0px -4px 0 #000, 0px 4px 0 #000;
+            --outline-thin: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+        }
+
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Fredoka One', 'Arial Black', sans-serif;
+            margin: 0;
+            overflow: hidden; 
+            user-select: none;
+        }
+
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #vignette {
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            box-shadow: inset 0 0 150px rgba(0,0,0,0.95);
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #start-screen {
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000000 url('https://www.transparenttextures.com/patterns/stardust.png');
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            pointer-events: auto;
+            animation: spaceDrift 140s linear infinite;
+        }
+
+        @keyframes spaceDrift {
+            from { background-position: 0 0; }
+            to { background-position: 2000px 2000px; }
+        }
+
+        #game-logo {
+            font-family: 'Lexend Peta', sans-serif;
+            font-size: 5.5vw;
+            color: #dd2c2c;
+            text-shadow: var(--outline);
+            letter-spacing: -1px;
+            margin-bottom: 50px;
+            text-align: center;
+        }
+
+        #play-btn {
+            background: #0084ff;
+            border: 4px solid #000;
+            border-radius: 16px;
+            padding: 16px 75px;
+            font-size: 34px;
+            color: #fff;
+            text-shadow: var(--outline);
+            cursor: pointer;
+            box-shadow: 0 8px 0 #004f99, 0 12px 20px rgba(0,0,0,0.6);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        #play-btn:active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #004f99, 0 4px 10px rgba(0,0,0,0.6);
+        }
+
+        #ingame-ui {
+            position: absolute;
+            bottom: 35px;
+            right: 35px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-end;
+            z-index: 25;
+            pointer-events: none;
+        }
+
+        .action-circle-btn {
+            pointer-events: auto;
+            width: 105px;
+            height: 105px;
+            border-radius: 50%;
+            border: 5px solid #000;
+            font-family: 'Fredoka One', sans-serif;
+            font-size: 15px;
+            color: #fff;
+            text-shadow: var(--outline-thin);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.6);
+            background: rgba(108, 122, 137, 0.4);
+            opacity: 0.35;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .action-circle-btn.active { opacity: 1; }
+        .action-circle-btn.active:active { transform: scale(0.9); }
+
+        #use-btn.active { background: #f39c12; box-shadow: 0 6px 0 #b7950b, 0 8px 15px rgba(0,0,0,0.4); }
+        #kill-btn.active { background: #c0392b; box-shadow: 0 6px 0 #922b21, 0 8px 15px rgba(0,0,0,0.4); display: none; }
+        #report-btn.active { background: #d35400; box-shadow: 0 6px 0 #a04000, 0 8px 15px rgba(0,0,0,0.4); }
+
+        #role-screen {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #000;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 90;
+        }
+
+        #role-title { 
+            font-size: 7.5vw; 
+            letter-spacing: 5px; 
+            text-shadow: var(--outline);
+            animation: textPop 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        #role-subtitle { 
+            font-size: 2vw; 
+            margin-top: 15px;
+            text-shadow: var(--outline-thin);
+        }
+
+        #meeting-overlay {
+            display: none;
+            position: absolute;
+            top: 6vh; left: 6vw; width: 88vw; height: 88vh;
+            background: #243342;
+            border: 6px solid #000;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.85);
+            z-index: 80;
+            flex-direction: row;
+            overflow: hidden;
+        }
+
+        #chat-section {
+            width: 42%;
+            background: #161f27;
+            border-right: 6px solid #000;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #chat-log {
+            flex-grow: 1;
+            overflow-y: auto;
+            font-size: 14px;
+            margin-bottom: 12px;
+            background: #0d1318;
+            border: 4px solid #000;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: monospace;
+        }
+
+        .chat-msg { margin-bottom: 8px; line-height: 1.4; }
+
+        #chat-input-container { display: flex; gap: 8px; }
+        #chat-input {
+            flex-grow: 1; background: #243342; color: white; border: 3px solid #000;
+            padding: 12px; font-size: 14px; outline: none; border-radius: 6px;
+        }
+        #chat-send {
+            background: #2ecc71; border: 3px solid #000; border-radius: 6px;
+            color: white; cursor: pointer; padding: 0 18px; font-weight: bold;
+        }
+
+        #vote-section {
+            width: 58%;
+            background: #2c3e50;
+            padding: 25px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        #vote-header {
+            font-size: 30px; text-align: center; margin-bottom: 20px; text-shadow: var(--outline-thin);
+        }
+
+        #voting-ui {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            overflow-y: auto;
+        }
+
+        .vote-btn {
+            background: #4e5d6c;
+            color: white;
+            border: 4px solid #000;
+            padding: 14px;
+            cursor: pointer;
+            font-family: 'Fredoka One', sans-serif;
+            font-size: 15px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .vote-btn:hover { background: #6c7a89; }
+
+        #task-overlay {
+            display: none;
+            position: absolute;
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 540px; height: 460px;
+            background: #95a5a6;
+            border: 6px solid #000;
+            border-radius: 12px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.9);
+            z-index: 75;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        #task-header { font-size: 22px; margin-bottom: 12px; text-shadow: var(--outline-thin); color: #fff; }
+        #task-body { position: relative; width: 100%; flex-grow: 1; background: #1a252f; border: 5px solid #000; border-radius: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center;}
+        #task-close { position: absolute; top: -12px; right: 12px; cursor: pointer; color: #c0392b; font-size: 42px; text-shadow: var(--outline-thin); z-index: 100; }
+
+        #card-reader { width: 85%; height: 80px; background: #111; border: 4px solid #000; position: relative; border-radius: 6px; }
+        #card-wallet { width: 100px; height: 70px; background: #e67e22; border: 3px solid #000; border-radius: 6px; cursor: grab; position: absolute; top: 2px; left: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; color: white;}
+        #swipe-status { margin-top: 25px; font-size: 18px; text-shadow: var(--outline-thin); color: #fff; }
+        
+        .manifold-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+        .num-btn { width: 65px; height: 65px; background: #2c3e50; border: 4px solid #000; color: #00a8ff; font-family: 'Fredoka One', sans-serif; font-size: 24px; cursor: pointer; border-radius: 6px; }
+        
+        #calCanvas { background: #111; border: 4px solid #000; width: 230px; height: 230px; border-radius: 6px; }
+        #calBtn { margin-top: 15px; padding: 10px 35px; background: #c0392b; border: 4px solid #000; border-radius: 6px; color: white; font-family: 'Fredoka One', sans-serif; font-size: 15px; cursor: pointer; }
+
+        .action-btn {
+            padding: 14px 45px; background: #2ecc71; border: 4px solid #000; color: white; cursor: pointer; font-size: 28px; border-radius: 10px; font-family: 'Fredoka One', sans-serif; text-shadow: var(--outline); box-shadow: 0 5px 0 #27ae60;
+        }
+
+        #restart-btn-container {
+            position: absolute;
+            top: 65%; left: 50%; transform: translateX(-50%);
+            z-index: 85; display: none;
+        }
+
+        #controls-info {
+            position: absolute; bottom: 20px; left: 20px;
+            color: rgba(255, 255, 255, 0.4); font-size: 13px; pointer-events: none;
+            font-family: monospace; text-shadow: var(--outline-thin);
+            z-index: 15;
+        }
+
+        @keyframes textPop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div id="vignette"></div>
+
+    <div id="start-screen">
+        <div id="game-logo">AMONG US</div>
+        <button id="play-btn" onclick="startGame()">ENTER SHIP</button>
+    </div>
+
+    <canvas id="shipCanvas"></canvas>
+    
+    <div id="controls-info">
+        <b>WASD / Arrows</b> to Navigate | <b>E Key</b> or HUD Circles to Interact
+    </div>
+
+    <div id="ingame-ui">
+        <button id="report-btn" class="action-circle-btn" onclick="triggerReportAction()">REPORT</button>
+        <button id="kill-btn" class="action-circle-btn" onclick="processInteractAction()">KILL</button>
+        <button id="use-btn" class="action-circle-btn" onclick="processInteractAction()">USE</button>
+    </div>
+
+    <div id="restart-btn-container">
+        <button class="action-btn" onclick="resetGame()">PLAY AGAIN</button>
+    </div>
+
+    <div id="task-overlay">
+        <span id="task-close" onclick="closeTaskWindow()">×</span>
+        <div id="task-header">TASK</div>
+        <div id="task-body"></div>
+    </div>
+
+    <div id="role-screen">
+        <div id="role-title">CREWMATE</div>
+        <div id="role-subtitle">There are 2 Imposters among us</div>
+    </div>
+
+    <div id="meeting-overlay">
+        <div id="chat-section">
+            <div style="font-size: 18px; margin-bottom: 10px; color: #f1c40f; text-shadow: var(--outline-thin);">DISCUSS!</div>
+            <div id="chat-log"></div>
+            <div id="chat-input-container">
+                <input type="text" id="chat-input" placeholder="Discuss findings..." autocomplete="off">
+                <button id="chat-send">Send</button>
+            </div>
+        </div>
+        <div id="vote-section">
+            <div id="vote-header">Who is the Imposter?</div>
+            <div id="voting-ui"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById("shipCanvas");
+        const ctx = canvas.getContext("2d");
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener("resize", resizeCanvas);
+        resizeCanvas();
+
+        const MAP_WIDTH = 2500;
+        const MAP_HEIGHT = 1600;
+        const VISION_RADIUS = 360; 
+        const INTERACT_RADIUS = 90; 
+
+        let gameState = "MENU"; 
+        let playerRole = "Crewmate"; 
+        let totalTasks = 0;
+        let maxTasks = 3; 
+        let winningTeam = "";
+        let activeTaskRef = null;
+        let handleCalibratePulse = null; 
+        let globalAnimFrame = 0;
+
+        let camX = 0;
+        let camY = 0;
+        const keys = {};
+        
+        window.addEventListener("keydown", e => { 
+            if (document.activeElement === document.getElementById("chat-input")) return;
+            const keyName = e.key.toLowerCase();
+            if(gameState === "PLAY") keys[keyName] = true;
+            if (keyName === "e") {
+                if (gameState === "PLAY") {
+                    processInteractAction();
+                } else if (gameState === "TASK_WINDOW" && handleCalibratePulse) {
+                    handleCalibratePulse();
+                }
+            }
+        });
+        
+        window.addEventListener("keyup", e => { 
+            if (document.activeElement === document.getElementById("chat-input")) return;
+            keys[e.key.toLowerCase()] = false; 
+        });
+
+        const rooms = [
+            { name: "Cafeteria", x: 1000, y: 150, w: 460, h: 340, color: "#4f5d65", type: "cafeteria" },
+            { name: "Weapons", x: 1620, y: 150, w: 260, h: 220, color: "#3d4a4e", type: "weapons" },
+            { name: "O2", x: 1680, y: 460, w: 140, h: 140, color: "#435254", type: "generic" }, 
+            { name: "Navigation", x: 2000, y: 480, w: 240, h: 240, color: "#344145", type: "navigation" },
+            { name: "Shields", x: 1650, y: 820, w: 260, h: 220, color: "#3d4a4e", type: "generic" },
+            { name: "Admin", x: 1460, y: 680, w: 220, h: 180, color: "#505f6b", type: "generic" },
+            { name: "Storage", x: 1060, y: 740, w: 340, h: 360, color: "#455357", type: "storage" },  
+            { name: "Electrical", x: 640, y: 760, w: 240, h: 250, color: "#544a3d", type: "electrical" },
+            { name: "Lower Engine", x: 300, y: 1020, w: 260, h: 240, color: "#3d4a4e", type: "engine" },
+            { name: "Upper Engine", x: 300, y: 150, w: 260, h: 240, color: "#3d4a4e", type: "engine" },
+            { name: "Reactor", x: 40, y: 520, w: 180, h: 340, color: "#1c372e", type: "reactor" },
+            { name: "Security", x: 340, y: 600, w: 180, h: 180, color: "#4a5866", type: "generic" },
+            { name: "MedBay", x: 680, y: 440, w: 240, h: 220, color: "#394d50", type: "medbay" },
+            { name: "Communications", x: 1360, y: 1180, w: 200, h: 140, color: "#3a4652", type: "generic" }
+        ];
+
+        const halls = [
+            { x: 550, y: 230, w: 460, h: 80 }, { x: 1450, y: 230, w: 180, h: 80 }, { x: 1710, y: 360, w: 80, h: 470 },
+            { x: 1780, y: 560, w: 230, h: 80 }, { x: 1190, y: 480, w: 80, h: 270 }, { x: 1390, y: 910, w: 270, h: 80 },
+            { x: 1420, y: 1100, w: 80, h: 90 }, { x: 410, y: 380, w: 80, h: 650 }, { x: 210, y: 650, w: 140, h: 80 },
+            { x: 480, y: 510, w: 210, h: 80 }, { x: 530, y: 840, w: 120, h: 80 }, { x: 550, y: 1100, w: 520, h: 80 }
+        ];
+
+        const taskPoints = [
+            {id: "manifold", x: 1230, y: 200, room: "Cafeteria", name: "Unlock Manifolds", active: true},
+            {id: "calibrate", x: 760, y: 800, room: "Electrical", name: "Calibrate Distributor", active: true},
+            {id: "swipe", x: 1570, y: 720, room: "Admin", name: "Swipe Card", active: true}
+        ];
+
+        const vents = [
+            { id: 0, x: 1030, y: 200, connectedTo: [1] },
+            { id: 1, x: 700, y: 800, connectedTo: [0] }
+        ];
+
+        const emergencyButton = { x: 1230, y: 320, r: 22 };
+
+        // Colors perfectly matched from the uploaded reference image
+        const COLOR_PALETTES = {
+            cyan:   { base: "#39fedb", shadow: "#24a894" },
+            red:    { base: "#c51111", shadow: "#7a0808" },
+            blue:   { base: "#132ed1", shadow: "#09158e" },
+            green:  { base: "#117f2d", shadow: "#0a4d1a" },
+            lime:   { base: "#50ef1c", shadow: "#39a811" },
+            pink:   { base: "#ed54ba", shadow: "#ab3384" },
+            white:  { base: "#d6e0f0", shadow: "#8394bf" },
+            orange: { base: "#f27d0c", shadow: "#b35305" },
+            purple: { base: "#6b2fbb", shadow: "#4b1a87" },
+            yellow: { base: "#f6f657", shadow: "#c3b22a" }
+        };
+
+        const players = [
+            { id: 0, name: "You", palette: COLOR_PALETTES.cyan, hexColor: COLOR_PALETTES.cyan.base, x: 1230, y: 320, isAlive: true, role: "Crewmate", currentRoom: "Cafeteria", isVented: false, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 1, name: "Red", palette: COLOR_PALETTES.red, hexColor: COLOR_PALETTES.red.base, x: 1170, y: 340, isBot: true, isAlive: true, role: "Crewmate", targetX: 1170, targetY: 340, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 2, name: "Blue", palette: COLOR_PALETTES.blue, hexColor: COLOR_PALETTES.blue.base, x: 1280, y: 340, isBot: true, isAlive: true, role: "Crewmate", targetX: 1280, targetY: 340, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 3, name: "Green", palette: COLOR_PALETTES.green, hexColor: COLOR_PALETTES.green.base, x: 1150, y: 290, isBot: true, isAlive: true, role: "Crewmate", targetX: 1150, targetY: 290, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 4, name: "Pink", palette: COLOR_PALETTES.pink, hexColor: COLOR_PALETTES.pink.base, x: 1310, y: 290, isBot: true, isAlive: true, role: "Crewmate", targetX: 1310, targetY: 290, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 5, name: "Orange", palette: COLOR_PALETTES.orange, hexColor: COLOR_PALETTES.orange.base, x: 1200, y: 260, isBot: true, isAlive: true, role: "Crewmate", targetX: 1200, targetY: 260, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false },
+            { id: 6, name: "White", palette: COLOR_PALETTES.white, hexColor: COLOR_PALETTES.white.base, x: 1260, y: 260, isBot: true, isAlive: true, role: "Crewmate", targetX: 1260, targetY: 260, actionTimer: 0, facingLeft: true, walkCycle: 0, isMoving: false }
+        ];
+
+        let deadBodies = []; 
+
+        function startGame() {
+            document.getElementById("start-screen").style.display = "none";
+            gameState = "REVEAL";
+            setupRoles();
+        }
+
+        // ====== PIXEL-PERFECT VECTOR RENDERING ENGINE ======
+        // Matches the uploaded image exactly: Single thick outline, distinct shadow blocks, and specific visor reflections.
+        function drawCrewmateSprite(ctx, x, y, palette, isDead, facingLeft, isMoving, walkCycle) {
+            ctx.save();
+            ctx.translate(x, y);
+            
+            // The reference designs natively face Left. We scale to mirror appropriately.
+            ctx.scale(facingLeft ? 1 : -1, 1);
+
+            // Ground Floor Drop Shadow
+            ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
+            ctx.beginPath();
+            ctx.ellipse(2, 34, 22, 6, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (isDead) {
+                // Simplified dead styling matching the aesthetic
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = "#000000";
+                ctx.lineJoin = "round";
+
+                ctx.fillStyle = palette.shadow;
+                ctx.beginPath();
+                ctx.moveTo(-16, 26);
+                ctx.lineTo(-16, 6);
+                ctx.bezierCurveTo(-16, -4, 16, -4, 16, 6);
+                ctx.lineTo(16, 26);
+                ctx.bezierCurveTo(8, 30, -8, 30, -16, 26);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(-4, 2, 5, 0, Math.PI * 2);
+                ctx.arc(4, 2, 5, 0, Math.PI * 2);
+                ctx.rect(-4, -3, 8, 10);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                // Smooth bobbing
+                let bobY = isMoving ? Math.abs(Math.sin(walkCycle)) * -3 : 0;
+                ctx.translate(0, bobY);
+
+                ctx.lineWidth = 6; // Thick, chunky outlines just like the image
+                ctx.strokeStyle = "#000000";
+                ctx.lineJoin = "round";
+                ctx.lineCap = "round";
+
+                // --- 1. BACKPACK (Rendered behind) ---
+                ctx.save();
+                ctx.fillStyle = palette.base;
+                ctx.beginPath();
+                ctx.moveTo(15, -6);
+                ctx.lineTo(24, -6);
+                ctx.bezierCurveTo(28, -6, 28, 14, 24, 14);
+                ctx.lineTo(15, 14);
+                ctx.closePath();
+                ctx.fill();
+
+                // Backpack shadow exactly covering the bottom portion
+                ctx.save();
+                ctx.clip();
+                ctx.fillStyle = palette.shadow;
+                ctx.fillRect(15, 6, 20, 15);
+                ctx.restore();
+                
+                ctx.stroke(); // Backpack outline
+                ctx.restore();
+
+                // --- 2. UNIFIED MAIN BODY & LEGS ---
+                // To maintain the perfect continuous black outline, we draw it as one path.
+                let leftLegY = isMoving ? 28 - Math.sin(walkCycle)*4 : 28;
+                let rightLegY = isMoving ? 28 + Math.sin(walkCycle)*4 : 28;
+
+                ctx.save();
+                ctx.fillStyle = palette.base;
+                ctx.beginPath();
+                ctx.moveTo(-18, -12);
+                ctx.bezierCurveTo(-18, -38, 18, -38, 18, -12); // Head dome
+                ctx.lineTo(18, 12); // Right side down
+                
+                // Right Leg (Back)
+                ctx.lineTo(18, rightLegY);
+                ctx.bezierCurveTo(18, rightLegY+6, 4, rightLegY+6, 4, rightLegY);
+                
+                // Crotch connector
+                ctx.lineTo(4, 15);
+                ctx.quadraticCurveTo(-2, 13, -8, 15); 
+                
+                // Left Leg (Front)
+                ctx.lineTo(-8, leftLegY);
+                ctx.bezierCurveTo(-8, leftLegY+6, -22, leftLegY+6, -22, leftLegY);
+                
+                // Left side up
+                ctx.lineTo(-18, 12); 
+                ctx.closePath();
+                ctx.fill();
+
+                // --- 3. BODY SHADOW CLIPPING ---
+                // Exactly replicates the sweeping shadow that covers the right leg and bottom-right body
+                ctx.save();
+                ctx.clip();
+                ctx.fillStyle = palette.shadow;
+                ctx.beginPath();
+                ctx.moveTo(-10, 2); // Starts under the visor
+                ctx.bezierCurveTo(-5, 15, -2, 18, 4, 15); // Sweeps to crotch gap
+                ctx.lineTo(4, 40); // Covers entire right leg
+                ctx.lineTo(30, 40); 
+                ctx.lineTo(30, -5); // Covers right back
+                ctx.bezierCurveTo(15, 5, 0, 5, -10, 2); // Curves back smoothly to under visor
+                ctx.fill();
+                ctx.restore();
+                
+                ctx.stroke(); // Draw the single, unbroken outline around the entire body
+                ctx.restore();
+
+                // --- 4. VISOR ---
+                ctx.save();
+                ctx.translate(-10, -7); // Adjusted placement
+                
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 14, 10, 0, 0, Math.PI*2);
+                
+                // Visor internal styling (three distinct hard tones)
+                ctx.save();
+                ctx.clip();
+                
+                // Base shadow tone
+                ctx.fillStyle = "#495a6b";
+                ctx.fillRect(-20, -15, 40, 30);
+                
+                // Bright midtone
+                ctx.fillStyle = "#90abc0";
+                ctx.beginPath();
+                ctx.ellipse(0, -3, 15, 10, 0, 0, Math.PI*2);
+                ctx.fill();
+                
+                // Crisp White Highlight oval at the top left
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.ellipse(-6, -4, 5, 3, -Math.PI/8, 0, Math.PI*2);
+                ctx.fill();
+                
+                ctx.restore();
+                ctx.stroke(); // Visor thick outline
+                
+                ctx.restore();
+            }
+            ctx.restore();
+        }
+
+        function setupRoles() {
+            playerRole = "Crewmate";
+            players.forEach(p => p.role = "Crewmate");
+
+            let imposter1 = Math.floor(Math.random() * players.length);
+            let imposter2;
+            do {
+                imposter2 = Math.floor(Math.random() * players.length);
+            } while (imposter1 === imposter2);
+
+            players[imposter1].role = "Imposter";
+            players[imposter2].role = "Imposter";
+
+            if (players[0].role === "Imposter") playerRole = "Imposter";
+            
+            const screen = document.getElementById("role-screen");
+            const title = document.getElementById("role-title");
+            screen.style.display = "flex";
+            
+            if (playerRole === "Imposter") { 
+                title.innerText = "IMPOSTER"; 
+                title.style.color = "#e74c3c"; 
+                document.getElementById("role-subtitle").innerText = "Sabotage, eliminate, and look innocent.";
+                document.getElementById("role-subtitle").style.color = "#ff6b6b";
+            } else { 
+                title.innerText = "CREWMATE"; 
+                title.style.color = "#2ecc71"; 
+                document.getElementById("role-subtitle").innerText = "Complete tasks. Discover the imposters.";
+                document.getElementById("role-subtitle").style.color = "#a3cb38";
+            }
+            
+            setTimeout(() => {
+                if (gameState === "REVEAL") {
+                    document.getElementById("role-screen").style.display = "none";
+                    gameState = "PLAY";
+                    logSystemMessage("Mission underway. Complete your objectives.");
+                }
+            }, 3500);
+        }
+
+        const chatInput = document.getElementById("chat-input");
+        const chatSendBtn = document.getElementById("chat-send");
+        
+        function sendPlayerChat() {
+            const msg = chatInput.value.trim();
+            if (msg !== "") {
+                logBotMessage(players[0].name, players[0].hexColor, msg);
+                chatInput.value = "";
+            }
+        }
+
+        chatSendBtn.onclick = sendPlayerChat;
+        chatInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                sendPlayerChat();
+            }
+        });
+
+        function logSystemMessage(msg) {
+            const log = document.getElementById("chat-log");
+            if(log) {
+                log.innerHTML += `<div class="chat-msg" style="color:#f1c40f; font-weight:bold;">[COMMS] ${msg}</div>`;
+                log.scrollTop = log.scrollHeight;
+            }
+        }
+
+        function logBotMessage(sender, color, msg) {
+            const log = document.getElementById("chat-log");
+            if(log) {
+                log.innerHTML += `<div class="chat-msg"><span style="color:${color}; font-weight:bold; text-shadow:1px 1px 0 #000;">${sender}:</span> <span style="color:#ffffff;">"${msg}"</span></div>`;
+                log.scrollTop = log.scrollHeight;
+            }
+        }
+
+        function triggerMeeting(reporterName, customReason) {
+            gameState = "MEETING";
+            for (let k in keys) keys[k] = false;
+
+            document.getElementById("chat-log").innerHTML = ""; 
+            document.getElementById("meeting-overlay").style.display = "flex";
+            
+            logSystemMessage(`🚨 DISCOVERY: ${reporterName} ${customReason}`);
+
+            const ui = document.getElementById("voting-ui");
+            ui.innerHTML = "";
+            players.forEach(p => {
+                if (p.isAlive) {
+                    ui.innerHTML += `
+                        <button class="vote-btn" onclick="submitPlayerVote(${p.id})">
+                            <span style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:16px; height:16px; background:${p.hexColor}; border:2px solid black; border-radius:4px;"></div>
+                                ${p.name} ${p.id === 0 ? "(You)" : ""}
+                            </span>
+                            <span style="color:#f1c40f;">VOTE</span>
+                        </button>
+                    `;
+                }
+            });
+            ui.innerHTML += `<button class="vote-btn" onclick="submitPlayerVote(-1)" style="grid-column: span 2; justify-content:center; background:#7f8c8d;">SKIP VOTE</button>`;
+
+            const activeBots = players.filter(p => p.isBot && p.isAlive);
+            setTimeout(() => {
+                logBotMessage(reporterName, players.find(p => p.name === reporterName)?.hexColor || "#00cec9", "Found the body. Let's trace back steps.");
+            }, 800);
+
+            if (activeBots.length > 0) {
+                setTimeout(() => {
+                    let responder = activeBots[Math.floor(Math.random() * activeBots.length)];
+                    let statements = ["Any suspect leads?", "I was working on structural nodes.", "Where was it?", "Let's safe skip."];
+                    logBotMessage(responder.name, responder.hexColor, statements[Math.floor(Math.random() * statements.length)]);
+                }, 2200);
+            }
+        }
+
+        function submitPlayerVote(votedId) {
+            document.getElementById("vote-section").style.visibility = "hidden";
+            logSystemMessage("Tallying ship-wide responses...");
+            
+            setTimeout(() => {
+                let pool = players.filter(p => p.isAlive);
+                let ejected = pool[Math.floor(Math.random() * pool.length)]; 
+                
+                if (votedId === -1 && Math.random() > 0.4) {
+                    logSystemMessage(`No player was ejected. (Skipped)`);
+                } else {
+                    ejected.isAlive = false;
+                    logSystemMessage(`📢 ${ejected.name} was ejected into space.`);
+                    let remain = players.filter(p => p.isAlive && p.role === "Imposter").length;
+                    logSystemMessage(`${remain} Imposter(s) remain.`);
+                }
+                
+                deadBodies = [];
+                players[0].isVented = false;
+                
+                setTimeout(() => { 
+                    document.getElementById("meeting-overlay").style.display = "none";
+                    document.getElementById("vote-section").style.visibility = "visible";
+                    gameState = "PLAY"; 
+                }, 3000);
+            }, 1500);
+        }
+
+        function checkWalkable(x, y) {
+            for (let r of rooms) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return true;
+            for (let h of halls) if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) return true;
+            return false;
+        }
+
+        function getCurrentRoom(x, y) {
+            for (let r of rooms) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.name;
+            return "Corridors";
+        }
+
+        function triggerReportAction() {
+            let me = players[0];
+            if (!me.isAlive || gameState !== "PLAY") return;
+            let nearBody = deadBodies.find(b => Math.hypot(me.x - b.x, me.y - b.y) < INTERACT_RADIUS);
+            if (nearBody) {
+                deadBodies = deadBodies.filter(b => b !== nearBody);
+                triggerMeeting("You", `discovered a body inside ${nearBody.room}!`);
+            }
+        }
+
+        function processInteractAction() {
+            let me = players[0];
+            if (!me.isAlive) return;
+
+            if (!me.isVented && Math.hypot(me.x - emergencyButton.x, me.y - emergencyButton.y) < INTERACT_RADIUS) {
+                triggerMeeting("You", "called an Emergency Conference!");
+                return;
+            }
+
+            if (!me.isVented) {
+                let closestTask = taskPoints.find(pt => pt.active && Math.hypot(me.x - pt.x, me.y - pt.y) < INTERACT_RADIUS);
+                if (closestTask) {
+                    openTaskWindow(closestTask);
+                    return; 
+                }
+            }
+
+            if (me.role === "Imposter") {
+                let nearVent = vents.find(v => Math.hypot(me.x - v.x, me.y - v.y) < INTERACT_RADIUS);
+                if (nearVent) {
+                    if (!me.isVented) {
+                        me.isVented = true;
+                        me.x = nearVent.x; me.y = nearVent.y;
+                    } else {
+                        let targetVent = vents.find(v => v.id === nearVent.connectedTo[0]);
+                        me.x = targetVent.x; me.y = targetVent.y;
+                        if (Math.random() > 0.4) me.isVented = false;
+                    }
+                    return;
+                }
+
+                if (!me.isVented) {
+                    let target = players.find(p => p.id !== 0 && p.isAlive && Math.hypot(me.x - p.x, me.y - p.y) < INTERACT_RADIUS);
+                    if (target) {
+                        target.isAlive = false;
+                        deadBodies.push({ x: target.x, y: target.y, name: target.name, room: target.currentRoom, palette: target.palette });
+                    }
+                }
+            }
+        }
+
+        function update() {
+            globalAnimFrame++;
+            if (gameState !== "PLAY") return;
+
+            let me = players[0];
+            
+            const useBtn = document.getElementById("use-btn");
+            const killBtn = document.getElementById("kill-btn");
+            const reportBtn = document.getElementById("report-btn");
+
+            useBtn.classList.remove("active");
+            killBtn.classList.remove("active");
+            reportBtn.classList.remove("active");
+            useBtn.innerText = "USE";
+
+            if (me.role === "Imposter") {
+                killBtn.style.display = "flex";
+            } else {
+                killBtn.style.display = "none";
+            }
+
+            if (me.isAlive) {
+                let nearBody = deadBodies.find(b => Math.hypot(me.x - b.x, me.y - b.y) < INTERACT_RADIUS);
+                if (nearBody) reportBtn.classList.add("active");
+
+                if (!me.isVented && Math.hypot(me.x - emergencyButton.x, me.y - emergencyButton.y) < INTERACT_RADIUS) {
+                    useBtn.classList.add("active");
+                    useBtn.innerText = "BUTTON";
+                } else if (!me.isVented && taskPoints.some(pt => pt.active && Math.hypot(me.x - pt.x, me.y - pt.y) < INTERACT_RADIUS)) {
+                    useBtn.classList.add("active");
+                    useBtn.innerText = "TASK";
+                } else if (me.role === "Imposter" && vents.some(v => Math.hypot(me.x - v.x, me.y - v.y) < INTERACT_RADIUS)) {
+                    useBtn.classList.add("active");
+                    useBtn.innerText = me.isVented ? "EMERGE" : "VENT";
+                } 
+                
+                if (!me.isVented && me.role === "Imposter" && players.some(p => p.id !== 0 && p.isAlive && Math.hypot(me.x - p.x, me.y - p.y) < INTERACT_RADIUS)) {
+                    killBtn.classList.add("active");
+                }
+            }
+
+            if (me.isAlive && !me.isVented) {
+                let nextX = me.x;
+                let nextY = me.y;
+                let moveSpeed = 4.8;
+
+                let movingThisFrame = false;
+                if (keys["w"] || keys["arrowup"]) { nextY -= moveSpeed; movingThisFrame = true; }
+                if (keys["s"] || keys["arrowdown"]) { nextY += moveSpeed; movingThisFrame = true; }
+                if (keys["a"] || keys["arrowleft"]) { nextX -= moveSpeed; me.facingLeft = true; movingThisFrame = true; }
+                if (keys["d"] || keys["arrowright"]) { nextX += moveSpeed; me.facingLeft = false; movingThisFrame = true; }
+
+                if (movingThisFrame) {
+                    me.isMoving = true;
+                    me.walkCycle += 0.28; 
+                } else {
+                    me.isMoving = false;
+                }
+
+                if (checkWalkable(nextX, me.y)) me.x = nextX;
+                if (checkWalkable(me.x, nextY)) me.y = nextY;
+
+                me.x = Math.max(40, Math.min(MAP_WIDTH - 40, me.x));
+                me.y = Math.max(40, Math.min(MAP_HEIGHT - 40, me.y));
+                me.currentRoom = getCurrentRoom(me.x, me.y);
+            }
+
+            camX = me.x - canvas.width / 2;
+            camY = me.y - canvas.height / 2;
+            camX = Math.max(0, Math.min(MAP_WIDTH - canvas.width, camX));
+            camY = Math.max(0, Math.min(MAP_HEIGHT - canvas.height, camY));
+
+            players.forEach(p => {
+                if (!p.isBot || !p.isAlive) return;
+                p.currentRoom = getCurrentRoom(p.x, p.y);
+
+                if (Math.hypot(p.x - p.targetX, p.y - p.targetY) < 35) {
+                    p.isMoving = false;
+                    p.actionTimer++;
+                    if (p.actionTimer > 100) {
+                        p.actionTimer = 0;
+                        let dest = rooms[Math.floor(Math.random() * rooms.length)];
+                        p.targetX = dest.x + (dest.w / 2);
+                        p.targetY = dest.y + (dest.h / 2);
+                    }
+                } else {
+                    p.isMoving = true;
+                    p.walkCycle += 0.22;
+                    let angle = Math.atan2(p.targetY - p.y, p.targetX - p.x);
+                    p.facingLeft = Math.cos(angle) < 0; 
+                    
+                    let stepX = p.x + Math.cos(angle) * 2.8;
+                    let stepY = p.y + Math.sin(angle) * 2.8;
+                    
+                    if(checkWalkable(stepX, stepY)) {
+                        p.x = stepX; p.y = stepY;
+                    } else {
+                        let dest = rooms[Math.floor(Math.random() * rooms.length)];
+                        p.targetX = dest.x + (dest.w / 2); p.targetY = dest.y + (dest.h / 2);
+                    }
+                }
+
+                if (p.role === "Imposter" && Math.random() < 0.002) {
+                    let prey = players.find(v => v.id !== p.id && v.isAlive && v.role !== "Imposter" && Math.hypot(p.x - v.x, p.y - v.y) < 40);
+                    if (prey) {
+                        prey.isAlive = false;
+                        deadBodies.push({ x: prey.x, y: prey.y, name: prey.name, room: prey.currentRoom, palette: prey.palette });
+                    }
+                }
+            });
+
+            let aliveImposters = players.filter(p => p.isAlive && p.role === "Imposter").length;
+            let aliveCrewmates = players.filter(p => p.isAlive && p.role === "Crewmate").length;
+
+            if (gameState === "PLAY") {
+                if (aliveImposters === 0 || totalTasks >= maxTasks) {
+                    gameState = "GAMEOVER"; winningTeam = "Crewmates";
+                    document.getElementById("restart-btn-container").style.display = "block";
+                } else if (aliveImposters >= aliveCrewmates) {
+                    gameState = "GAMEOVER"; winningTeam = "Imposters";
+                    document.getElementById("restart-btn-container").style.display = "block";
+                }
+            }
+        }
+
+        function openTaskWindow(task) {
+            gameState = "TASK_WINDOW";
+            activeTaskRef = task;
+            handleCalibratePulse = null; 
+            
+            const overlay = document.getElementById("task-overlay");
+            const header = document.getElementById("task-header");
+            const body = document.getElementById("task-body");
+            
+            header.innerText = task.name.toUpperCase();
+            body.innerHTML = "";
+            overlay.style.display = "flex";
+
+            if (task.id === "manifold") {
+                let container = document.createElement("div");
+                container.className = "manifold-grid";
+                let expectedNum = 1;
+                
+                let nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].sort(() => Math.random() - 0.5);
+                nums.forEach(n => {
+                    let btn = document.createElement("button");
+                    btn.className = "num-btn";
+                    btn.innerText = n;
+                    btn.onclick = () => {
+                        if (n === expectedNum) {
+                            btn.style.background = "#2ecc71";
+                            btn.style.color = "#fff";
+                            btn.disabled = true;
+                            expectedNum++;
+                            if (expectedNum > 10) completeActiveTask();
+                        } else {
+                            openTaskWindow(task);
+                        }
+                    };
+                    container.appendChild(btn);
+                });
+                body.appendChild(container);
+
+            } else if (task.id === "swipe") {
+                body.innerHTML = `
+                    <div id="card-reader"><div id="card-wallet">ID CARD</div></div>
+                    <div id="swipe-status">Insert & Swipe Card</div>
+                `;
+                let wallet = document.getElementById("card-wallet");
+                let reader = document.getElementById("card-reader");
+                let status = document.getElementById("swipe-status");
+                let isDragging = false;
+                let startTime = 0;
+
+                wallet.onmousedown = () => { 
+                    isDragging = true; 
+                    startTime = Date.now(); 
+                    status.innerText = "Swiping...";
+                };
+
+                window.onmousemove = (e) => {
+                    if (!isDragging) return;
+                    let rect = reader.getBoundingClientRect();
+                    let relativeX = e.clientX - rect.left - 45;
+                    
+                    if (relativeX >= 0 && relativeX <= rect.width - 95) {
+                        wallet.style.left = relativeX + "px";
+                    }
+                    if (relativeX >= rect.width - 100) {
+                        isDragging = false;
+                        let duration = Date.now() - startTime;
+                        if (duration > 350 && duration < 750) {
+                            status.innerText = "SUCCESS";
+                            status.style.color = "#2ecc71";
+                            setTimeout(completeActiveTask, 600);
+                        } else {
+                            status.innerText = "BAD SPEED. TRY AGAIN.";
+                            status.style.color = "#e74c3c";
+                            wallet.style.left = "0px";
+                        }
+                    }
+                };
+                window.onmouseup = () => { isDragging = false; };
+
+            } else if (task.id === "calibrate") {
+                body.innerHTML = `<canvas id="calCanvas" width="230" height="230"></canvas><button id="calBtn">CALIBRATE [E]</button>`;
+                let calCanvas = document.getElementById("calCanvas");
+                let calCtx = calCanvas.getContext("2d");
+                
+                let stage = 0; 
+                let currentAngles = [0, 0, 0];
+                let speeds = [0.035, 0.055, 0.045];
+                let stagePositions = [42, 70, 98]; 
+                let stageCleared = [false, false, false];
+
+                let calInterval = setInterval(() => {
+                    if (gameState !== "TASK_WINDOW") { clearInterval(calInterval); return; }
+                    calCtx.clearRect(0, 0, 230, 230); 
+                    
+                    calCtx.strokeStyle = "#111";
+                    calCtx.lineWidth = 12;
+                    for(let i=0; i<3; i++) {
+                        calCtx.beginPath();
+                        calCtx.arc(115, 115, stagePositions[i], 0, Math.PI * 2);
+                        calCtx.stroke();
+                        
+                        calCtx.fillStyle = "rgba(255, 255, 255, 0.08)";
+                        calCtx.fillRect(115 + stagePositions[i] - 10, 105, 20, 20);
+                    }
+
+                    for(let i=0; i<3; i++) {
+                        if (!stageCleared[i] && i <= stage) {
+                            currentAngles[i] += speeds[i];
+                        }
+                        let nodeX = 115 + Math.cos(currentAngles[i]) * stagePositions[i];
+                        let nodeY = 115 + Math.sin(currentAngles[i]) * stagePositions[i];
+
+                        calCtx.fillStyle = stageCleared[i] ? "#2ecc71" : (i === stage ? "#e74c3c" : "#7f8c8d");
+                        calCtx.beginPath();
+                        calCtx.arc(nodeX, nodeY, 9, 0, Math.PI * 2);
+                        calCtx.fill();
+                        calCtx.strokeStyle = "#000";
+                        calCtx.lineWidth = 2.5;
+                        calCtx.stroke();
+                    }
+                }, 1000/60);
+
+                handleCalibratePulse = () => {
+                    let angle = currentAngles[stage] % (Math.PI * 2);
+                    if (angle < 0) angle += Math.PI * 2;
+                    if (angle < 0.22 || angle > Math.PI * 2 - 0.22) {
+                        stageCleared[stage] = true;
+                        stage++;
+                        if (stage >= 3) {
+                            clearInterval(calInterval);
+                            setTimeout(completeActiveTask, 500);
+                        }
+                    } else {
+                        stage = 0;
+                        stageCleared = [false, false, false];
+                    }
+                };
+
+                document.getElementById("calBtn").onclick = handleCalibratePulse;
+            }
+        }
+
+        function completeActiveTask() {
+            if (activeTaskRef && playerRole !== "Imposter") {
+                activeTaskRef.active = false;
+                totalTasks++;
+            }
+            closeTaskWindow();
+        }
+
+        function closeTaskWindow() {
+            document.getElementById("task-overlay").style.display = "none";
+            gameState = "PLAY";
+            activeTaskRef = null;
+            handleCalibratePulse = null;
+        }
+
+        function resetGame() {
+            document.getElementById("restart-btn-container").style.display = "none";
+            totalTasks = 0;
+            deadBodies = [];
+            
+            players.forEach(p => {
+                p.isAlive = true;
+                p.isVented = false;
+                p.isMoving = false;
+                p.walkCycle = 0;
+                if (p.id === 0) {
+                    p.x = 1230; p.y = 320;
+                } else {
+                    let dest = rooms[Math.floor(Math.random() * rooms.length)];
+                    p.x = dest.x + dest.w/2;
+                    p.y = dest.y + dest.h/2;
+                    p.targetX = p.x; p.targetY = p.y;
+                }
+            });
+            
+            taskPoints.forEach(t => t.active = true);
+            gameState = "MENU";
+            document.getElementById("start-screen").style.display = "flex";
+        }
+
+        function draw() {
+            ctx.fillStyle = "#040609";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(-camX, -camY);
+
+            ctx.fillStyle = "#2c363c";
+            halls.forEach(h => {
+                ctx.fillRect(h.x, h.y, h.w, h.h);
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 6;
+                ctx.strokeRect(h.x, h.y, h.w, h.h);
+            });
+
+            rooms.forEach(r => {
+                ctx.fillStyle = r.color;
+                ctx.fillRect(r.x, r.y, r.w, r.h);
+
+                ctx.strokeStyle = "rgba(0,0,0,0.1)";
+                ctx.lineWidth = 2.5;
+                for(let i=r.x; i<r.x+r.w; i+=50) {
+                    ctx.beginPath(); ctx.moveTo(i, r.y); ctx.lineTo(i, r.y+r.h); ctx.stroke();
+                }
+                for(let j=r.y; j<r.y+r.h; j+=50) {
+                    ctx.beginPath(); ctx.moveTo(r.x, j); ctx.lineTo(r.x+r.w, j); ctx.stroke();
+                }
+
+                ctx.fillStyle = "rgba(0,0,0,0.22)";
+                ctx.fillRect(r.x, r.y, r.w, 15); 
+                ctx.fillRect(r.x, r.y, 15, r.h); 
+
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 7;
+                ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+                ctx.fillStyle = "rgba(255,255,255,0.25)";
+                ctx.font = "bold 18px 'Fredoka One', sans-serif";
+                ctx.fillText(r.name.toUpperCase(), r.x + 20, r.y + 38);
+            });
+
+            ctx.fillStyle = "#7f8c8d";
+            ctx.beginPath();
+            ctx.arc(1230, 320, 48, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            vents.forEach(v => {
+                ctx.fillStyle = "#6c7a89";
+                ctx.beginPath();
+                ctx.arc(v.x, v.y, 22, 0, Math.PI*2);
+                ctx.fill();
+                ctx.strokeStyle = "#000";
+                ctx.lineWidth = 4.5;
+                ctx.stroke();
+                
+                ctx.fillStyle = "#1a252f";
+                ctx.fillRect(v.x - 13, v.y - 7, 26, 3);
+                ctx.fillRect(v.x - 13, v.y - 1, 26, 3);
+                ctx.fillRect(v.x - 13, v.y + 5, 26, 3);
+            });
+
+            ctx.fillStyle = "#c0392b";
+            ctx.beginPath();
+            ctx.arc(emergencyButton.x, emergencyButton.y, emergencyButton.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#000";
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            taskPoints.forEach(t => {
+                if (t.active) {
+                    let taskPulse = 11 + Math.sin(globalAnimFrame * 0.13) * 4;
+                    ctx.fillStyle = "#f1c40f";
+                    ctx.shadowColor = "#f39c12";
+                    ctx.shadowBlur = taskPulse;
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, 9, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = "#000";
+                    ctx.lineWidth = 3;
+                    ctx.stroke();
+                    ctx.shadowBlur = 0; 
+                }
+            });
+
+            deadBodies.forEach(b => {
+                drawCrewmateSprite(ctx, b.x, b.y, b.palette, true, false, false, 0);
+            });
+
+            players.forEach(p => {
+                if (!p.isAlive || p.isVented) return;
+                
+                drawCrewmateSprite(ctx, p.x, p.y, p.palette, false, p.facingLeft, p.isMoving, p.walkCycle);
+                
+                if (gameState !== "MENU") {
+                    ctx.save();
+                    ctx.font = "bold 14px 'Fredoka One', sans-serif";
+                    ctx.textAlign = "center";
+                    
+                    let nameColor = "#ffffff";
+                    if (playerRole === "Imposter" && p.role === "Imposter") {
+                        nameColor = "#e74c3c";
+                    }
+                    
+                    ctx.strokeStyle = "#000000";
+                    ctx.lineWidth = 4;
+                    ctx.strokeText(p.name, p.x, p.y - 38);
+                    ctx.fillStyle = nameColor;
+                    ctx.fillText(p.name, p.x, p.y - 38);
+                    ctx.restore();
+                }
+            });
+
+            if (gameState !== "MENU") {
+                let me = players[0];
+                ctx.globalCompositeOperation = "destination-in";
+                let maskGrad = ctx.createRadialGradient(me.x, me.y, 50, me.x, me.y, VISION_RADIUS);
+                maskGrad.addColorStop(0, "rgba(0, 0, 0, 1)");
+                maskGrad.addColorStop(0.85, "rgba(0, 0, 0, 0.45)");
+                maskGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
+                ctx.fillStyle = maskGrad;
+                ctx.beginPath();
+                ctx.arc(me.x, me.y, VISION_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalCompositeOperation = "source-over";
+            }
+
+            ctx.restore();
+
+            if (gameState === "MENU") return;
+
+            ctx.fillStyle = "rgba(10, 15, 25, 0.8)";
+            ctx.fillRect(25, 25, 350, 50);
+            ctx.strokeStyle = "#000000";
+            ctx.lineWidth = 4;
+            ctx.strokeRect(25, 25, 350, 50);
+
+            ctx.fillStyle = "#1a252f";
+            ctx.fillRect(35, 50, 330, 14);
+            ctx.fillStyle = "#2ecc71";
+            ctx.fillRect(35, 50, (totalTasks / maxTasks) * 330, 14);
+            ctx.strokeRect(35, 50, 330, 14);
+            
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "12px 'Fredoka One', sans-serif";
+            ctx.fillText("Total Tasks Completed", 36, 42);
+
+            if (gameState === "GAMEOVER") {
+                ctx.fillStyle = "rgba(0, 0, 0, 0.85)";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.save();
+                ctx.fillStyle = winningTeam === "Imposters" ? "#e74c3c" : "#2980b9";
+                ctx.font = "70px 'Fredoka One', sans-serif";
+                ctx.textAlign = "center";
+                
+                ctx.strokeStyle = "#000000";
+                ctx.lineWidth = 8;
+                ctx.strokeText(`${winningTeam.toUpperCase()} VICTORY`, canvas.width / 2, canvas.height / 2 - 20);
+                ctx.fillText(`${winningTeam.toUpperCase()} VICTORY`, canvas.width / 2, canvas.height / 2 - 20);
+                ctx.restore();
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        players.forEach(p => {
+            if (p.id !== 0) {
+                let dest = rooms[Math.floor(Math.random() * rooms.length)];
+                p.x = dest.x + dest.w/2;
+                p.y = dest.y + dest.h/2;
+                p.targetX = p.x; p.targetY = p.y;
+            }
+        });
+        
+        gameLoop();
+    </script>
+</body>
+</html>
